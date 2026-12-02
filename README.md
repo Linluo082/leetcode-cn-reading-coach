@@ -10,7 +10,7 @@
 
 ## 安装 0.4.4 测试版
 
-1. 从 [v0.4.4 测试版](https://github.com/Linluo082/leetcode-cn-reading-coach/releases/tag/v0.4.4) 下载 `leetcode-reading-coach-0.4.4.zip` 并解压。
+1. 从 [v0.4.4 测试版](https://github.com/Linluo082/leetcode-reading-coach/releases/tag/v0.4.4) 下载 `leetcode-reading-coach-0.4.4.zip` 并解压。
 2. 打开 Chrome 的 `chrome://extensions`，启用「开发者模式」，点击「加载已解压的扩展程序」，选中包含 `manifest.json` 的目录。通过源码安装时选择仓库里的 `extension` 目录。
 3. 打开或刷新一道力扣题。可以先用[两数之和](https://leetcode.cn/problems/two-sum/)体验内置中文示例，再在「模型设置」里选择服务商并填写自己的 API Key。
 

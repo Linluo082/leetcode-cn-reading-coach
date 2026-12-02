@@ -10,7 +10,7 @@ The demo uses the extension with a local problem page and a simulated model resp
 
 ## Install
 
-Download and unpack the [0.4.4 beta](https://github.com/Linluo082/leetcode-cn-reading-coach/releases/tag/v0.4.4), or clone this repository for the latest language switch. Open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select the folder containing `manifest.json` (the `extension` folder in the repository). Refresh an open problem page.
+Download and unpack the [0.4.4 beta](https://github.com/Linluo082/leetcode-reading-coach/releases/tag/v0.4.4), or clone this repository for the latest language switch. Open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select the folder containing `manifest.json` (the `extension` folder in the repository). Refresh an open problem page.
 
 ## Use the coach
 
