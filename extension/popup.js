@@ -9,6 +9,7 @@ const status = document.querySelector("#status");
 const controls = document.querySelector("#controls");
 const result = document.querySelector("#result");
 const language = document.querySelector("#language");
+let languageKey = "replyLanguage.zh";
 let replyLanguage = "zh";
 const switcher = document.querySelector("#ui-language");
 function setLanguage(value) {
@@ -228,7 +229,7 @@ async function show() {
     const next = event.target.dataset.lang;
     if (!next || next === replyLanguage) return;
     setLanguage(next);
-    chrome.storage.local.set({replyLanguage}).catch(() => { source.textContent = ui("无法保存讲解语言，本次选择仍然有效。"); });
+    chrome.storage.local.set({[languageKey]:replyLanguage}).catch(() => { source.textContent = ui("无法保存讲解语言，本次选择仍然有效。"); });
     if (!controls.hidden) language.dispatchEvent(new Event("change"));
     else if (question && !modelConfig) source.textContent = ui("请先配置模型");
   };
@@ -254,16 +255,20 @@ function load(slug, page) {
   question = page?.statement ? { title: page.title, statement: page.statement } : null;
   const selected = page?.selected?.replace(/^Python3$/, "Python");
   if (selected && Object.hasOwn(cards, selected)) language.value = selected;
-  status.textContent = lesson?.title || page?.title || slug;
+  status.textContent = page?.title || lesson?.title || slug;
   controls.hidden = !(modelConfig && question);
   demo.hidden = !!modelConfig || !lesson;
   source.textContent = !modelConfig ? ui("请先配置模型") : !question ? ui("等待题目描述") : "";
 }
 
 async function start() {
-  const saved = await chrome.storage.local.get(["modelConfig", "replyLanguage"]);
+  const saved = await chrome.storage.local.get(["modelConfig", "replyLanguage.zh", "replyLanguage.en"]);
   modelConfig = saved.modelConfig;
-  setLanguage(saved.replyLanguage);
+  function initializeLanguage(origin) {
+    const siteLanguage = coachSiteLanguage(origin);
+    languageKey = "replyLanguage." + siteLanguage;
+    setLanguage(saved[languageKey] || siteLanguage);
+  }
   if (window.parent !== window) {
     document.body.classList.add("embedded");
     const owner = await chrome.tabs.getCurrent();
@@ -299,6 +304,7 @@ async function start() {
     async function refresh(force = false) {
       const data = await chrome.tabs.sendMessage(owner.id, {type:"dock.read", token:location.hash.slice(1), manual:force}, {frameId:0});
       if (!data?.slug) return;
+      if (stateKey === undefined) initializeLanguage(data.origin);
       study.update(data);
       manual.hidden = data.auto;
       const signature = JSON.stringify([data.slug, data.page?.statement, data.auto]);
@@ -337,6 +343,7 @@ async function start() {
   }
   const [tab] = await chrome.tabs.query({ active:true, currentWindow:true });
   const url = tab?.url && new URL(tab.url);
+  initializeLanguage(url?.origin);
   const slug = url && /^https:\/\/(www\.)?leetcode\.(cn|com)$/.test(url.origin) && url.pathname.match(/^\/problems\/([^/]+)/)?.[1];
   if (!slug) { status.dataset.ui = "请打开力扣题目页"; status.textContent = ui("请打开力扣题目页"); return; }
   const [page] = await chrome.scripting.executeScript({target:{tabId:tab.id}, func:readPage});

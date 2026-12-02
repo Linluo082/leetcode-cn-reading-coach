@@ -1,4 +1,4 @@
-# LeetCode Reading Coach
+# LeetCode Reading Coach · 力扣读题助手
 
 **[简体中文](README.md)　·　English**
 
@@ -14,7 +14,7 @@ Download and unpack the [0.4.4 beta](https://github.com/Linluo082/leetcode-cn-re
 
 ## Use the coach
 
-- Choose **English** or **中文** at the top of the current source version. Your browser remembers the interface and online explanation language. Choose Java, Python, JavaScript, TypeScript, C++, or Go separately for code examples.
+- Choose **English** or **中文** at the top of the current source version. leetcode.com defaults to English and leetcode.cn to Chinese. Each site remembers the interface and online explanation language. Choose Java, Python, JavaScript, TypeScript, C++, or Go separately for code examples.
 - Auto-read fetches four cards together. Explore approaches from the simplest first, expand API examples, or open the corresponding answer.
 - Select editor code to explain it, then ask a follow-up. Open Review to save solutions, notes, and problems. Recognized failed submissions enter the review queue.
 - Drag the handle to dock the panel on either edge. Turn off auto-read for manual reading. If the panel stops responding for ten seconds, use Reopen.

@@ -1,3 +1,7 @@
+function coachSiteLanguage(origin) {
+  return /^https:\/\/(www\.)?leetcode\.com$/.test(origin) ? "en" : "zh";
+}
+
 function readPage() {
   const editor = document.querySelector('[data-track-load="code_editor"]');
   const description = document.querySelector('[data-track-load="description_content"], [data-testid="question-content"]');

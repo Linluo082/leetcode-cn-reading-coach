@@ -1,5 +1,4 @@
 const english = {
-  "力扣中文读题助手": "LeetCode Reading Coach",
   "模型设置": "Model settings",
   "读题助手": "Reading Coach",
   "正在识别题目…": "Detecting problem…",

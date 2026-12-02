@@ -176,13 +176,15 @@
   grip.onclick = () => { if (!suppressClick) expand(bar.hidden); suppressClick = false; };
   root.querySelector("#close").onclick = () => expand(false);
   toggle.onchange = () => { snapshot = undefined; chrome.storage.local.set({ dockAuto:toggle.checked }); sync(); };
+  const siteLanguage = coachSiteLanguage(location.origin);
+  const languageKey = "replyLanguage." + siteLanguage;
   chrome.storage.onChanged.addListener(changes => {
-    if (changes.replyLanguage) updateLanguage(changes.replyLanguage.newValue);
+    if (changes[languageKey]) updateLanguage(changes[languageKey].newValue || siteLanguage);
     if (changes.dockAuto) { toggle.checked = changes.dockAuto.newValue !== false; snapshot = undefined; sync(); }
     if (changes.dockPosition && !drag) { position = changes.dockPosition.newValue || position; place(); }
   });
-  chrome.storage.local.get(["dockAuto","dockPosition","replyLanguage"]).then(saved => {
-    updateLanguage(saved.replyLanguage);
+  chrome.storage.local.get(["dockAuto","dockPosition",languageKey]).then(saved => {
+    updateLanguage(saved[languageKey] || siteLanguage);
     toggle.checked = saved.dockAuto !== false;
     position = saved.dockPosition || position;
     trackFailedSubmissions(slug);
