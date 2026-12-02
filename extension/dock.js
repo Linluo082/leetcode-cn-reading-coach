@@ -88,7 +88,23 @@
     if (page.statement && page.statement !== previousStatement) snapshot = page;
     return snapshot;
   }
+  const recovery = document.createElement("div");
+  recovery.hidden = true;
+  recovery.style.cssText = "padding:10px;background:white;border-radius:10px;color:#164f4a;font:14px system-ui";
+  recovery.append("面板未响应 ");
+  const retry = document.createElement("button");
+  retry.textContent = "重新打开";
+  recovery.append(retry);
+  section.append(recovery);
+  let lastRead = 0;
+  retry.onclick = () => {
+    frame?.remove();
+    mount();
+    place();
+  };
   function mount() {
+    lastRead = Date.now();
+    recovery.hidden = true;
     frame = document.createElement("iframe");
     frame.title = "力扣读题助手";
     frame.src = chrome.runtime.getURL("popup.html#") + token;
@@ -100,6 +116,8 @@
     grip.setAttribute("aria-expanded", String(open));
     if (open && !frame) mount();
     if (frame) frame.hidden = !open;
+    if (!open) recovery.hidden = true;
+    else lastRead = Date.now();
     place();
   }
   chrome.runtime.onMessage.addListener((msg, sender, reply) => {
@@ -110,6 +128,8 @@
     }
     if (msg.type !== "dock.read") return;
     sync();
+    lastRead = Date.now();
+    recovery.hidden = true;
     const selectionRequest = pending;
     pending = undefined;
     reply({ selectionRequest, slug: current, origin: location.origin, hasSelection: !!editorContent("selection").code.trim(), auto: toggle.checked, page: msg.manual ? capture() : snapshot });
@@ -152,6 +172,10 @@
     document.documentElement.append(host);
     sync(); place();
     window.addEventListener("resize", place);
-    setInterval(() => { if (!document.hidden) sync(); }, 1000);
+    setInterval(() => {
+      if (document.hidden) return;
+      sync();
+      if (frame && !bar.hidden && Date.now() - lastRead > 10000) recovery.hidden = false;
+    }, 1000);
   });
 })();

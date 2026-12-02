@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "力扣中文读题助手",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "力扣题意、分层提示和语言用法卡",
   "permissions": [
     "activeTab",
