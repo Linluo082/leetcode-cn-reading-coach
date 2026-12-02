@@ -105,11 +105,24 @@ async function start() {
   if (selected && Object.hasOwn(cards, selected)) language.value = selected;
   if (page?.result?.statement) question = { title: page.result.title, statement: page.result.statement };
   status.textContent = lesson?.title || page?.result?.title || slug;
-  if (!lesson && (!modelConfig || !question)) {
-    status.textContent += modelConfig ? " · 暂未读取到题面，请打开题目描述后重试。" : " · 请先配置模型。";
+  if (!modelConfig) {
+    status.textContent += " · 请打开模型设置，配置线上模型。";
+    if (!lesson) return;
+  } else if (!lesson && !question) {
+    status.textContent += " · 暂未读取到题面，请打开题目描述后重试。";
     return;
   }
-  controls.hidden = false;
+  const demo = document.querySelector("#offline-demo");
+  if (!modelConfig) {
+    demo.hidden = false;
+    demo.addEventListener("click", () => {
+      demo.hidden = true;
+      controls.hidden = false;
+      show();
+    });
+  } else {
+    controls.hidden = false;
+  }
   controls.querySelector("nav").addEventListener("click", event => {
     if (!event.target.dataset.mode) return;
     mode = event.target.dataset.mode;
@@ -120,7 +133,8 @@ async function start() {
     source.textContent = modelConfig ? "语言已切换，点击讲解入口刷新。" : "离线示例";
     render();
   });
-  source.textContent = modelConfig ? question ? "点击讲解入口生成在线内容。" : "题面暂未读到，显示离线示例。" : "离线示例";
+  if (!modelConfig) return;
+  source.textContent = question ? "点击讲解入口生成在线内容。" : "题面暂未读到，显示离线示例。";
   render();
 }
 
