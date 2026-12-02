@@ -16,6 +16,15 @@ document.querySelector("#settings").addEventListener("click", () => chrome.runti
 let mode = "read";
 let explanation;
 let turns = [];
+let bundleRequest;
+let autoRead = false;
+const conversations = new Map();
+function clearTopic() {
+  bundleRequest = undefined;
+  conversations.clear();
+  requestSequence++;
+  resetChat();
+}
 const chat = document.querySelector("#chat");
 const messages = document.querySelector("#messages");
 const followup = document.querySelector("#followup");
@@ -23,6 +32,7 @@ const input = followup.elements.prompt;
 const chatStatus = document.querySelector("#chat-status");
 
 function setChatBusy(busy) {
+  for (const button of controls.querySelectorAll("nav button")) button.disabled = busy;
   for (const field of chat.querySelectorAll("button, input")) field.disabled = busy;
 }
 
@@ -94,8 +104,9 @@ function render() {
   if (mode === "hint") return section("可以先观察", lesson.hint);
 
   section("先试直观做法", lesson.slow);
-  section("为什么这样优化", lesson.idea);
-  section("实现步骤", lesson.steps);
+  const more = document.createElement("details");
+  more.append(element("summary", "查看优化做法"), element("p", lesson.idea), element("p", lesson.steps));
+  result.append(more);
   const [name, explanation, example] = cards[language.value][lesson.topic];
   const card = document.createElement("details");
   const code = element("code", example);
@@ -112,8 +123,8 @@ function appendCard(container, item) {
 }
 
 async function show() {
-  resetChat();
   const request = ++requestSequence;
+  resetChat();
   if (!modelConfig || !question) {
     source.textContent = lesson ? "中文离线示例" : "";
     return render();
@@ -125,15 +136,25 @@ async function show() {
     button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
   }
   try {
-    const output = await generate(modelConfig, question, selectedMode, language.value, fetch, null, replyLanguage.value);
+    if (!bundleRequest) {
+      bundleRequest = generate(modelConfig, question, "bundle", language.value, fetch, null, replyLanguage.value);
+    }
+    const output = (await bundleRequest)[selectedMode];
     if (request !== requestSequence) return;
     source.textContent = "在线讲解 · " + modelConfig.provider;
     section("讲解", output.text);
     explanation = output.text.slice(0, 4000);
     chat.hidden = false;
+    const prior = conversations.get(selectedMode);
+    if (prior) {
+      turns = prior.turns;
+      messages.replaceChildren(...prior.nodes);
+      input.value = prior.draft;
+    }
     for (const item of output.cards) appendCard(result, item);
   } catch (error) {
     if (request !== requestSequence) return;
+    bundleRequest = undefined;
     source.textContent = error.name === "TimeoutError" ? "模型请求超时，请重试。" : error.message;
     if (lesson) {
       source.textContent += " 已显示中文离线示例。";
@@ -144,6 +165,8 @@ async function show() {
 
   controls.querySelector("nav").addEventListener("click", event => {
     if (!event.target.dataset.mode) return;
+    if (input.disabled || (mode === event.target.dataset.mode && explanation)) return;
+    if (explanation) conversations.set(mode, { turns, nodes: [...messages.childNodes], draft: input.value });
     mode = event.target.dataset.mode;
     show();
   });
@@ -153,8 +176,8 @@ async function show() {
     });
   });
   for (const selector of [language, replyLanguage]) selector.addEventListener("change", () => {
-    requestSequence++;
-    resetChat();
+    clearTopic();
+    if (autoRead && question) return show();
     source.textContent = modelConfig ? "语言已切换，点击讲解入口刷新。" : "中文离线示例";
     render();
   });
@@ -192,10 +215,18 @@ async function start() {
       const signature = JSON.stringify([data.slug, data.page?.statement, data.auto]);
       if (stateKey === signature) return;
       stateKey = signature;
-      requestSequence++;
-      resetChat();
+      autoRead = data.auto;
+      clearTopic();
       result.replaceChildren();
-      if (data.auto || data.page) load(data.slug, data.page);
+      if (data.auto || data.page) {
+        load(data.slug, data.page);
+        if (data.auto && question && (modelConfig || lesson)) {
+          mode = "read";
+          demo.hidden = true;
+          controls.hidden = false;
+          void show();
+        }
+      }
       else {
         status.textContent = "自动读取已关闭";
         controls.hidden = demo.hidden = true;

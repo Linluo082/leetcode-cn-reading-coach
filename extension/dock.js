@@ -36,7 +36,7 @@
       snapshot = undefined;
       frame?.remove();
       frame = undefined;
-      if (next && !bar.hidden) mount();
+      if (next && (toggle.checked || !bar.hidden)) expand(true);
     }
     if (current && toggle.checked && !snapshot) capture();
   }
