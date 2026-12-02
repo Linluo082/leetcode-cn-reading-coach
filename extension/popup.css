@@ -16,3 +16,7 @@ input { font: inherit; width: 100%; box-sizing: border-box; border: 1px solid #b
 [hidden] { display: none !important; }
 #result p { white-space: pre-line; }
 #settings { float: right; }
+#chat { border-top: 1px solid #c7dad6; margin-top: 14px; padding-top: 8px; }
+#suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+#messages p { white-space: pre-wrap; overflow-wrap: anywhere; }
+#messages .user { background: #dcf0eb; border-radius: 8px; padding: 8px; }

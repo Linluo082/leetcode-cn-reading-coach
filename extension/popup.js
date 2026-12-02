@@ -13,6 +13,65 @@ let requestSequence = 0;
 const source = document.querySelector("#source");
 document.querySelector("#settings").addEventListener("click", () => chrome.runtime.openOptionsPage());
 let mode = "read";
+let explanation;
+let turns = [];
+const chat = document.querySelector("#chat");
+const messages = document.querySelector("#messages");
+const followup = document.querySelector("#followup");
+const input = followup.elements.prompt;
+const chatStatus = document.querySelector("#chat-status");
+
+function setChatBusy(busy) {
+  for (const field of chat.querySelectorAll("button, input")) field.disabled = busy;
+}
+
+function resetChat() {
+  explanation = undefined;
+  turns = [];
+  chat.hidden = true;
+  messages.replaceChildren();
+  input.value = "";
+  chatStatus.textContent = "";
+  setChatBusy(false);
+}
+
+async function ask(raw) {
+  const prompt = raw.trim();
+  if (!prompt || !explanation || input.disabled) return;
+  const request = requestSequence;
+  setChatBusy(true);
+  chatStatus.textContent = "正在回答…";
+  try {
+    const answer = await generate(modelConfig, question, mode, language.value, fetch, {
+      explanation,
+      history: turns.slice(-4),
+      prompt
+    });
+    if (request !== requestSequence) return;
+    turns.push({ prompt, answer: answer.text.slice(0, 3000) });
+    const message = element("p", "你 · " + prompt);
+    message.className = "user";
+    messages.append(message, element("p", answer.text));
+    for (const card of answer.cards) appendCard(messages, card);
+    input.value = "";
+    chatStatus.textContent = "";
+  } catch (error) {
+    if (request !== requestSequence) return;
+    input.value = prompt;
+    chatStatus.textContent = error.name === "TimeoutError" ? "请求超时，可以重试。" : error.message;
+  } finally {
+    if (request === requestSequence) setChatBusy(false);
+  }
+}
+
+followup.addEventListener("submit", event => {
+  event.preventDefault();
+  ask(input.value);
+});
+document.querySelector("#suggestions").addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (button) ask(button.textContent);
+});
 
 function readPage() {
   const editor = document.querySelector('[data-track-load="code_editor"]');
@@ -57,7 +116,14 @@ function render() {
   result.append(card);
 }
 
+function appendCard(container, item) {
+  const details = document.createElement("details");
+  details.append(element("summary", item.name), element("p", item.explanation), element("pre", item.example));
+  container.append(details);
+}
+
 async function show() {
+  resetChat();
   const request = ++requestSequence;
   if (!modelConfig || !question) {
     source.textContent = lesson ? "离线示例" : "";
@@ -74,12 +140,9 @@ async function show() {
     if (request !== requestSequence) return;
     source.textContent = "在线讲解 · " + modelConfig.provider;
     section("讲解", output.text);
-    for (const item of output.cards) {
-      const details = document.createElement("details");
-      const example = element("pre", item.example);
-      details.append(element("summary", item.name), element("p", item.explanation), example);
-      result.append(details);
-    }
+    explanation = output.text.slice(0, 4000);
+    chat.hidden = false;
+    for (const item of output.cards) appendCard(result, item);
   } catch (error) {
     if (request !== requestSequence) return;
     source.textContent = error.name === "TimeoutError" ? "模型请求超时，请重试。" : error.message;
@@ -130,6 +193,7 @@ async function start() {
   });
   language.addEventListener("change", () => {
     requestSequence++;
+    resetChat();
     source.textContent = modelConfig ? "语言已切换，点击讲解入口刷新。" : "离线示例";
     render();
   });

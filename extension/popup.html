@@ -14,6 +14,19 @@
 </nav>
 </div>
 <p id="source"></p><article id="result" aria-live="polite"></article>
+<section id="chat" hidden aria-label="对话追问">
+<h2>继续追问</h2>
+<div id="messages" aria-live="polite"></div>
+<div id="suggestions">
+<button type="button">举个更简单的例子</button>
+<button type="button">这里容易误解什么？</button>
+</div>
+<form id="followup">
+<label>你的问题 <input name="prompt" maxlength="600" placeholder="也可以输入自己的问题"></label>
+<button type="submit">发送</button>
+</form>
+<p id="chat-status" role="status"></p>
+</section>
 </main>
 <script type="module" src="popup.js"></script>
 </html>
