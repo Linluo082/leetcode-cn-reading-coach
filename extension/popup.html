@@ -4,7 +4,7 @@
 <title>力扣中文读题助手</title>
 <link rel="stylesheet" href="popup.css">
 <main>
-<h1>力扣中文读题助手</h1>
+<button id="settings">模型设置</button><h1>力扣中文读题助手</h1>
 <p id="status" role="status">正在识别题目…</p>
 <div id="controls" hidden>
 <label>用法示例语言 <select id="language"><option>Java</option><option>Python</option><option>JavaScript</option><option>TypeScript</option><option>C++</option><option>Go</option></select></label>
@@ -12,7 +12,7 @@
 <button data-mode="read">讲人话</button><button data-mode="hint">给个方向</button><button data-mode="steps">讲讲怎么做</button>
 </nav>
 </div>
-<article id="result" aria-live="polite"></article>
+<p id="source"></p><article id="result" aria-live="polite"></article>
 </main>
 <script type="module" src="popup.js"></script>
 </html>

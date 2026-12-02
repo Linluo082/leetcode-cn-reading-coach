@@ -1,1 +1,18 @@
-{"manifest_version":3,"name":"力扣中文读题助手","version":"0.1.0","description":"力扣题意、分层提示和语言用法卡","permissions":["activeTab","scripting"],"action":{"default_popup":"popup.html"}}
+{
+  "manifest_version": 3,
+  "name": "力扣中文读题助手",
+  "version": "0.2.0",
+  "description": "力扣题意、分层提示和语言用法卡",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
+  "options_page": "options.html"
+}

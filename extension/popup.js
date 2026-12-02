@@ -1,11 +1,17 @@
 import { lessons } from "./lessons.js";
 import { cards } from "./cards.js";
+import { generate } from "./provider.js";
 
 const status = document.querySelector("#status");
 const controls = document.querySelector("#controls");
 const result = document.querySelector("#result");
 const language = document.querySelector("#language");
 let lesson;
+let modelConfig;
+let question;
+let requestSequence = 0;
+const source = document.querySelector("#source");
+document.querySelector("#settings").addEventListener("click", () => chrome.runtime.openOptionsPage());
 let mode = "read";
 
 function readPage() {
@@ -17,7 +23,7 @@ function readPage() {
       .map(element => element.innerText.trim())
       .find(text => /^(Java|Python3?|JavaScript|TypeScript|C\+\+|Go)$/.test(text)) || "";
   }
-  return { selected, title: document.title };
+  return { selected, title: document.title, statement: description?.innerText.trim().slice(0, 16000) };
 }
 
 function element(tag, value) {
@@ -35,6 +41,7 @@ function render() {
   for (const button of controls.querySelectorAll("button")) {
     button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
   }
+  if (!lesson) return section("在线讲解", "点击上方按钮生成当前题目的讲解。");
   if (mode === "read") return section("题目在问什么", lesson.read);
   if (mode === "hint") return section("可以先观察", lesson.hint);
 
@@ -50,6 +57,39 @@ function render() {
   result.append(card);
 }
 
+async function show() {
+  const request = ++requestSequence;
+  if (!modelConfig || !question) {
+    source.textContent = lesson ? "离线示例" : "";
+    return render();
+  }
+  const selectedMode = mode;
+  result.replaceChildren();
+  source.textContent = "正在生成中文讲解…";
+  for (const button of controls.querySelectorAll("button")) {
+    button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+  }
+  try {
+    const output = await generate(modelConfig, question, selectedMode, language.value);
+    if (request !== requestSequence) return;
+    source.textContent = "在线讲解 · " + modelConfig.provider;
+    section("讲解", output.text);
+    for (const item of output.cards) {
+      const details = document.createElement("details");
+      const example = element("pre", item.example);
+      details.append(element("summary", item.name), element("p", item.explanation), example);
+      result.append(details);
+    }
+  } catch (error) {
+    if (request !== requestSequence) return;
+    source.textContent = error.name === "TimeoutError" ? "模型请求超时，请重试。" : error.message;
+    if (lesson) {
+      source.textContent += " 已显示离线示例。";
+      render();
+    }
+  }
+}
+
 async function start() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const url = tab?.url ? new URL(tab.url) : null;
@@ -59,21 +99,28 @@ async function start() {
     return;
   }
   lesson = Object.hasOwn(lessons, slug) ? lessons[slug] : null;
-  if (!lesson) {
-    status.textContent = "这道题暂无讲解。当前版本覆盖两数之和、字母异位词分组和最长连续序列。";
-    return;
-  }
+  ({ modelConfig } = await chrome.storage.local.get("modelConfig"));
   const [page] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: readPage });
   const selected = page?.result?.selected?.replace(/^Python3$/, "Python");
   if (selected && Object.hasOwn(cards, selected)) language.value = selected;
-  status.textContent = lesson.title + (selected ? "" : " · 可手动选择语言");
+  if (page?.result?.statement) question = { title: page.result.title, statement: page.result.statement };
+  status.textContent = lesson?.title || page?.result?.title || slug;
+  if (!lesson && (!modelConfig || !question)) {
+    status.textContent += modelConfig ? " · 暂未读取到题面，请打开题目描述后重试。" : " · 请先配置模型。";
+    return;
+  }
   controls.hidden = false;
   controls.querySelector("nav").addEventListener("click", event => {
     if (!event.target.dataset.mode) return;
     mode = event.target.dataset.mode;
+    show();
+  });
+  language.addEventListener("change", () => {
+    requestSequence++;
+    source.textContent = modelConfig ? "语言已切换，点击讲解入口刷新。" : "离线示例";
     render();
   });
-  language.addEventListener("change", render);
+  source.textContent = modelConfig ? question ? "点击讲解入口生成在线内容。" : "题面暂未读到，显示离线示例。" : "离线示例";
   render();
 }
 
