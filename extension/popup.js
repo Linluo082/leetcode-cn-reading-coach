@@ -6,6 +6,7 @@ const status = document.querySelector("#status");
 const controls = document.querySelector("#controls");
 const result = document.querySelector("#result");
 const language = document.querySelector("#language");
+const replyLanguage = document.querySelector("#reply-language");
 let lesson;
 let modelConfig;
 let question;
@@ -46,7 +47,7 @@ async function ask(raw) {
       explanation,
       history: turns.slice(-4),
       prompt
-    });
+    }, replyLanguage.value);
     if (request !== requestSequence) return;
     turns.push({ prompt, answer: answer.text.slice(0, 3000) });
     const message = element("p", "你 · " + prompt);
@@ -75,7 +76,7 @@ document.querySelector("#suggestions").addEventListener("click", event => {
 
 function readPage() {
   const editor = document.querySelector('[data-track-load="code_editor"]');
-  const description = document.querySelector('[data-track-load="description_content"]');
+  const description = document.querySelector('[data-track-load="description_content"], [data-testid="question-content"]');
   let selected = "";
   for (let parent = editor; parent && !selected && !parent.contains(description); parent = parent.parentElement) {
     selected = [...parent.querySelectorAll('button, [role="combobox"], [aria-haspopup]')]
@@ -126,17 +127,17 @@ async function show() {
   resetChat();
   const request = ++requestSequence;
   if (!modelConfig || !question) {
-    source.textContent = lesson ? "离线示例" : "";
+    source.textContent = lesson ? "中文离线示例" : "";
     return render();
   }
   const selectedMode = mode;
   result.replaceChildren();
-  source.textContent = "正在生成中文讲解…";
+  source.textContent = "正在生成讲解…";
   for (const button of controls.querySelectorAll("button")) {
     button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
   }
   try {
-    const output = await generate(modelConfig, question, selectedMode, language.value);
+    const output = await generate(modelConfig, question, selectedMode, language.value, fetch, null, replyLanguage.value);
     if (request !== requestSequence) return;
     source.textContent = "在线讲解 · " + modelConfig.provider;
     section("讲解", output.text);
@@ -147,7 +148,7 @@ async function show() {
     if (request !== requestSequence) return;
     source.textContent = error.name === "TimeoutError" ? "模型请求超时，请重试。" : error.message;
     if (lesson) {
-      source.textContent += " 已显示离线示例。";
+      source.textContent += " 已显示中文离线示例。";
       render();
     }
   }
@@ -156,13 +157,15 @@ async function show() {
 async function start() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const url = tab?.url ? new URL(tab.url) : null;
-  const slug = url?.hostname === "leetcode.cn" && url.pathname.match(/^\/problems\/([^/]+)(?:\/|$)/)?.[1];
+  const slug = url?.protocol === "https:" && ["leetcode.cn", "www.leetcode.cn", "leetcode.com", "www.leetcode.com"].includes(url.hostname) && url.pathname.match(/^\/problems\/([^/]+)(?:\/|$)/)?.[1];
   if (!slug) {
-    status.textContent = "请在力扣中国站打开一道题，再点扩展。";
+    status.textContent = "请在力扣中国站或国际站打开一道题，再点扩展。";
     return;
   }
   lesson = Object.hasOwn(lessons, slug) ? lessons[slug] : null;
-  ({ modelConfig } = await chrome.storage.local.get("modelConfig"));
+  const saved = await chrome.storage.local.get(["modelConfig", "replyLanguage"]);
+  modelConfig = saved.modelConfig;
+  replyLanguage.value = saved.replyLanguage === "en" ? "en" : "zh";
   const [page] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: readPage });
   const selected = page?.result?.selected?.replace(/^Python3$/, "Python");
   if (selected && Object.hasOwn(cards, selected)) language.value = selected;
@@ -191,14 +194,19 @@ async function start() {
     mode = event.target.dataset.mode;
     show();
   });
-  language.addEventListener("change", () => {
+  replyLanguage.addEventListener("change", () => {
+    chrome.storage.local.set({ replyLanguage: replyLanguage.value }).catch(() => {
+      source.textContent = "无法保存讲解语言，本次选择仍然有效。";
+    });
+  });
+  for (const selector of [language, replyLanguage]) selector.addEventListener("change", () => {
     requestSequence++;
     resetChat();
-    source.textContent = modelConfig ? "语言已切换，点击讲解入口刷新。" : "离线示例";
+    source.textContent = modelConfig ? "语言已切换，点击讲解入口刷新。" : "中文离线示例";
     render();
   });
   if (!modelConfig) return;
-  source.textContent = question ? "点击讲解入口生成在线内容。" : "题面暂未读到，显示离线示例。";
+  source.textContent = question ? "点击讲解入口生成在线内容。" : "题面暂未读到，显示中文离线示例。";
   render();
 }
 
