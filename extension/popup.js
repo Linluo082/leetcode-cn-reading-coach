@@ -287,7 +287,12 @@ async function start() {
       study.update(data);
       manual.hidden = data.auto;
       const signature = JSON.stringify([data.slug, data.page?.statement, data.auto]);
-      if (stateKey === signature) return;
+      const explainSelection = () => {
+        if (data.selectionRequest?.slug === data.slug) {
+          study.explainSelection(data.selectionRequest).catch(error => { source.textContent = error.message; });
+        }
+      };
+      if (stateKey === signature) return explainSelection();
       stateKey = signature;
       autoRead = data.auto;
       clearTopic();
@@ -298,7 +303,7 @@ async function start() {
           mode = "read";
           demo.hidden = true;
           controls.hidden = false;
-          void show();
+          if (!data.selectionRequest) void show();
         }
       }
       else {
@@ -306,6 +311,7 @@ async function start() {
         controls.hidden = demo.hidden = true;
         source.textContent = "";
       }
+      explainSelection();
     }
     manual.onclick = () => refresh(true);
     await refresh();

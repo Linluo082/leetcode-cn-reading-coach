@@ -21,6 +21,47 @@
   const toggle = root.querySelector("input");
   let position = { side: "right", y: .35 };
   let frame, drag, suppressClick = false, current, snapshot, previousStatement;
+  const tip = document.createElement("button");
+  tip.textContent = "解释这段";
+  tip.hidden = true;
+  tip.style.cssText = "position:fixed;z-index:2;background:#164f4a;color:white;border:0;border-radius:18px;padding:7px 12px;font:600 13px system-ui;box-shadow:0 3px 12px #1235";
+  root.append(tip);
+  let chosen, pending;
+  function hideTip() {
+    tip.hidden = true;
+    chosen = undefined;
+  }
+  function offer(event) {
+    const area = event.target.closest?.('[data-track-load="code_editor"], .monaco-editor');
+    if (!area || !slug()) return hideTip();
+    const selection = editorContent("selection");
+    if (!selection.code.trim()) return hideTip();
+    const range = document.getSelection();
+    const rect = range?.rangeCount && !range.isCollapsed && area.contains(range.focusNode)
+      ? range.getRangeAt(0).getBoundingClientRect() : area.getBoundingClientRect();
+    const pointer = event.type === "pointerup";
+    const x = pointer ? event.clientX : rect.left;
+    const y = pointer ? event.clientY : rect.bottom;
+    chosen = { ...selection, slug:slug() };
+    tip.style.left = Math.max(4, Math.min(innerWidth-84, x+6))+"px";
+    tip.style.top = Math.max(4, Math.min(innerHeight-40, y+8))+"px";
+    tip.hidden = false;
+  }
+  document.addEventListener("pointerup", event => {
+    if (!event.composedPath().includes(host)) offer(event);
+  });
+  document.addEventListener("keyup", event => {
+    if (event.key === "Escape") hideTip();
+    else if (event.target !== host) offer(event);
+  });
+  document.addEventListener("scroll", hideTip, true);
+  tip.onpointerdown = event => event.preventDefault();
+  tip.onclick = event => {
+    if (!event.isTrusted || chosen?.slug !== slug()) return;
+    pending = chosen;
+    hideTip();
+    expand(true);
+  };
   function place() {
     const room = Math.max(0, innerHeight - host.offsetHeight - 16);
     host.style.top = (8 + room * position.y) + "px";
@@ -31,6 +72,8 @@
     const next = slug();
     host.style.display = next ? "block" : "none";
     if (next !== current) {
+      hideTip();
+      pending = undefined;
       previousStatement = snapshot?.statement;
       current = next;
       snapshot = undefined;
@@ -67,7 +110,9 @@
     }
     if (msg.type !== "dock.read") return;
     sync();
-    reply({ slug: current, origin: location.origin, hasSelection: !!editorContent("selection").code.trim(), auto: toggle.checked, page: msg.manual ? capture() : snapshot });
+    const selectionRequest = pending;
+    pending = undefined;
+    reply({ selectionRequest, slug: current, origin: location.origin, hasSelection: !!editorContent("selection").code.trim(), auto: toggle.checked, page: msg.manual ? capture() : snapshot });
   });
   grip.onpointerdown = e => {
     if (e.button !== 0) return;

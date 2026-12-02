@@ -99,6 +99,7 @@ export function setupStudy({editor, language, explain, summarize}) {
     if (Object.keys(changes).some(k => k.startsWith("review."))) render().catch(e => {status.textContent = e.message;});
   });
   return {
+    explainSelection: explain,
     update(data) {
       if (topic?.slug !== data.slug) {
         topic = {slug:data.slug, origin:data.origin, title:data.page?.title || data.slug};
