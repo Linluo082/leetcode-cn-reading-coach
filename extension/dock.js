@@ -102,17 +102,32 @@
     mount();
     place();
   };
+  let english = false;
+  function updateLanguage(value) {
+    english = value === "en";
+    const name = english ? "Reading coach" : "读题助手";
+    bar.querySelector("b").textContent = name;
+    bar.querySelector("label").lastChild.textContent = english ? "Auto-read" : "自动读取";
+    grip.title = english ? "Open reading coach or drag to dock" : "打开读题助手，拖动可吸附";
+    grip.setAttribute("aria-label", name);
+    if (bar.hidden) grip.textContent = english ? "Read" : "读";
+    root.querySelector("#close").setAttribute("aria-label", english ? "Collapse" : "收起");
+    tip.textContent = english ? "Explain selection" : "解释这段";
+    recovery.firstChild.textContent = english ? "Panel unresponsive " : "面板未响应 ";
+    retry.textContent = english ? "Reopen" : "重新打开";
+    if (frame) frame.title = name;
+  }
   function mount() {
     lastRead = Date.now();
     recovery.hidden = true;
     frame = document.createElement("iframe");
-    frame.title = "力扣读题助手";
+    frame.title = english ? "Reading coach" : "力扣读题助手";
     frame.src = chrome.runtime.getURL("popup.html#") + token;
     section.append(frame);
   }
   function expand(open) {
     bar.hidden = !open;
-    grip.textContent = open ? "⠿" : "读";
+    grip.textContent = open ? "⠿" : (english ? "Read" : "读");
     grip.setAttribute("aria-expanded", String(open));
     if (open && !frame) mount();
     if (frame) frame.hidden = !open;
@@ -162,10 +177,12 @@
   root.querySelector("#close").onclick = () => expand(false);
   toggle.onchange = () => { snapshot = undefined; chrome.storage.local.set({ dockAuto:toggle.checked }); sync(); };
   chrome.storage.onChanged.addListener(changes => {
+    if (changes.replyLanguage) updateLanguage(changes.replyLanguage.newValue);
     if (changes.dockAuto) { toggle.checked = changes.dockAuto.newValue !== false; snapshot = undefined; sync(); }
     if (changes.dockPosition && !drag) { position = changes.dockPosition.newValue || position; place(); }
   });
-  chrome.storage.local.get(["dockAuto","dockPosition"]).then(saved => {
+  chrome.storage.local.get(["dockAuto","dockPosition","replyLanguage"]).then(saved => {
+    updateLanguage(saved.replyLanguage);
     toggle.checked = saved.dockAuto !== false;
     position = saved.dockPosition || position;
     trackFailedSubmissions(slug);

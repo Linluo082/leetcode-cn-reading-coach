@@ -1,41 +1,42 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<title>力扣中文读题助手</title>
+<title data-ui="力扣中文读题助手">力扣中文读题助手</title>
 <link rel="stylesheet" href="popup.css">
 <main>
-<button id="settings">模型设置</button><h1>读题助手</h1>
-<p id="status" role="status">正在识别题目…</p>
-<button id="manual" hidden>读取当前题</button>
-<button id="offline-demo" hidden>查看离线示例</button>
+<div id="ui-language" role="group" aria-label="界面语言 / Interface language"><button data-lang="zh" lang="zh-CN">中文</button><button data-lang="en" lang="en">English</button></div>
+<button id="settings" data-ui="模型设置">模型设置</button><h1 data-ui="读题助手">读题助手</h1>
+<p id="status" role="status" data-ui="正在识别题目…">正在识别题目…</p>
+<button id="manual" hidden data-ui="读取当前题">读取当前题</button>
+<button id="offline-demo" hidden data-ui="查看离线示例">查看离线示例</button>
 <div id="controls" hidden>
-<label>讲解 <select id="reply-language"><option value="zh">中文</option><option value="en">English</option></select></label>
-<label>代码 <select id="language"><option>Java</option><option>Python</option><option>JavaScript</option><option>TypeScript</option><option>C++</option><option>Go</option></select></label>
-<nav aria-label="讲解深度">
-<button data-mode="read">题意</button><button data-mode="hint">思路</button><button data-mode="steps">实现</button><button data-mode="answer">答案</button>
+
+<label><span data-ui="代码">代码</span> <select id="language"><option>Java</option><option>Python</option><option>JavaScript</option><option>TypeScript</option><option>C++</option><option>Go</option></select></label>
+<nav aria-label="讲解深度" data-ui-aria-label="讲解深度">
+<button data-mode="read" data-ui="题意">题意</button><button data-mode="hint" data-ui="思路">思路</button><button data-mode="steps" data-ui="实现">实现</button><button data-mode="answer" data-ui="答案">答案</button>
 </nav>
 </div>
 <p id="source"></p><article id="result" aria-live="polite"></article>
-<section id="chat" hidden aria-label="对话追问">
-<h2>继续追问</h2>
+<section id="chat" hidden aria-label="对话追问" data-ui-aria-label="对话追问">
+<h2 data-ui="继续追问">继续追问</h2>
 <div id="messages" aria-live="polite"></div>
 <div id="suggestions">
-<button type="button">举个更简单的例子</button>
-<button type="button">这里容易误解什么？</button>
+<button type="button" data-ui="举个更简单的例子">举个更简单的例子</button>
+<button type="button" data-ui="这里容易误解什么？">这里容易误解什么？</button>
 </div>
 <form id="followup">
-<label>你的问题 <input name="prompt" maxlength="600" placeholder="也可以输入自己的问题"></label>
-<button type="submit">发送</button>
+<label><span data-ui="你的问题">你的问题</span> <input name="prompt" maxlength="600" placeholder="也可以输入自己的问题" data-ui-placeholder="也可以输入自己的问题"></label>
+<button type="submit" data-ui="发送">发送</button>
 </form>
 <p id="chat-status" role="status"></p>
 </section>
 <section id="study" hidden>
-<button id="snippet" hidden>解释选中代码</button>
-<details id="review"><summary>复习</summary>
-<button id="collect">加入复习</button> <button id="save-code">保存当前解法</button>
-<details><summary>解法快照</summary><div id="snapshots"></div></details>
-<details><summary>本题笔记</summary><button id="distill">整理本题对话</button><textarea id="note" aria-label="本题笔记" rows="5"></textarea><button id="save-note">保存笔记</button></details>
-<details><summary>复习队列</summary><div id="queue"></div></details>
+<button id="snippet" hidden data-ui="解释选中代码">解释选中代码</button>
+<details id="review"><summary data-ui="复习">复习</summary>
+<button id="collect" data-ui="加入复习">加入复习</button> <button id="save-code" data-ui="保存当前解法">保存当前解法</button>
+<details><summary data-ui="解法快照">解法快照</summary><div id="snapshots"></div></details>
+<details><summary data-ui="本题笔记">本题笔记</summary><button id="distill" data-ui="整理本题对话">整理本题对话</button><textarea id="note" aria-label="本题笔记" data-ui-aria-label="本题笔记" rows="5"></textarea><button id="save-note" data-ui="保存笔记">保存笔记</button></details>
+<details><summary data-ui="复习队列">复习队列</summary><div id="queue"></div></details>
 <p role="status" id="study-status"></p></details></section>
 </main>
 <script src="page-reader.js"></script>

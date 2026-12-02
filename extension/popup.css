@@ -47,3 +47,6 @@ button[aria-pressed=true] { background:#155e55; color:white; }
 #queue a {display:block}
 #note {display:block;box-sizing:border-box;width:100%;margin:8px 0;font:inherit}
 #study-status:empty {display:none}
+#ui-language { display:inline-flex; align-self:flex-start; gap:2px; padding:3px; margin:0 0 10px; border-radius:9px; background:#e8f3ef; }
+#ui-language button { border:0; background:transparent; font-weight:650; }
+#ui-language button[aria-pressed=true] { background:#155e55; color:white; }
