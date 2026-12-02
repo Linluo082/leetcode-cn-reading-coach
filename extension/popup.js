@@ -18,9 +18,11 @@ let explanation;
 let turns = [];
 let bundleRequest;
 let autoRead = false;
+let selectedApproach = 0;
 const conversations = new Map();
 function clearTopic() {
   bundleRequest = undefined;
+  selectedApproach = 0;
   conversations.clear();
   requestSequence++;
   resetChat();
@@ -103,6 +105,7 @@ function render() {
   if (mode === "read") return section("题目在问什么", lesson.read);
   if (mode === "hint") return section("可以先观察", lesson.hint);
 
+  if (mode === "answer") return section("答案", "配置在线模型后可查看各做法对应的完整代码。");
   section("先试直观做法", lesson.slow);
   const more = document.createElement("details");
   more.append(element("summary", "查看优化做法"), element("p", lesson.idea), element("p", lesson.steps));
@@ -122,6 +125,33 @@ function appendCard(container, item) {
   container.append(details);
 }
 
+function displayApproaches(approaches) {
+  const panels = [];
+  function select(index) {
+    selectedApproach = index;
+    const item = approaches[index];
+    explanation = [item.name, ...item.paragraphs, ...(mode === "answer" ? [item.code] : [])].join("\n");
+    panels.forEach((panel, position) => { panel.open = position === index; });
+  }
+  approaches.forEach((item, index) => {
+    const panel = document.createElement("details");
+    const heading = element("summary", item.name);
+    panel.append(heading);
+    if (mode === "answer") panel.append(element("pre", item.code));
+    else {
+      for (const paragraph of item.paragraphs) panel.append(element("p", paragraph));
+      for (const card of item.cards) appendCard(panel, card);
+    }
+    heading.addEventListener("click", event => {
+      event.preventDefault();
+      select(index);
+    });
+    result.append(panel);
+    panels.push(panel);
+  });
+  select(selectedApproach);
+}
+
 async function show() {
   const request = ++requestSequence;
   resetChat();
@@ -139,11 +169,15 @@ async function show() {
     if (!bundleRequest) {
       bundleRequest = generate(modelConfig, question, "bundle", language.value, fetch, null, replyLanguage.value);
     }
-    const output = (await bundleRequest)[selectedMode];
+    const bundle = await bundleRequest;
     if (request !== requestSequence) return;
     source.textContent = "在线讲解 · " + modelConfig.provider;
-    section("讲解", output.text);
-    explanation = output.text.slice(0, 4000);
+    if (selectedMode === "steps" || selectedMode === "answer") displayApproaches(bundle.approaches);
+    else {
+      const output = bundle[selectedMode];
+      section("讲解", output.text);
+      explanation = output.text.slice(0, 4000);
+    }
     chat.hidden = false;
     const prior = conversations.get(selectedMode);
     if (prior) {
@@ -151,7 +185,7 @@ async function show() {
       messages.replaceChildren(...prior.nodes);
       input.value = prior.draft;
     }
-    for (const item of output.cards) appendCard(result, item);
+
   } catch (error) {
     if (request !== requestSequence) return;
     bundleRequest = undefined;
