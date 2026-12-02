@@ -23,12 +23,23 @@ function editorContent(kind) {
 function trackFailedSubmissions(getSlug) {
   const selector = '[data-e2e-locator="submission-result"], [data-testid="submission-result"], [data-cy="submission-result"]';
   const failure = /^(Wrong Answer|Time Limit Exceeded|Memory Limit Exceeded|Runtime Error|Compile Error|Output Limit Exceeded|答案错误|解答错误|超出时间限制|超出内存限制|执行出错|运行错误|编译出错|输出超限)$/i;
-  let lastNode, lastText;
+  let lastNode, lastText, lastSlug;
+  function resultNode() {
+    const marked = document.querySelector(selector);
+    if (marked) return marked;
+    if (!/^\/problems\/[^/]+\/submissions\/\d+\/?$/.test(location.pathname)) return null;
+    return [...document.querySelectorAll("main [data-layout-path] h3")].find(heading =>
+      heading.firstChild?.nodeType === Node.TEXT_NODE &&
+      failure.test(heading.firstChild.textContent.trim())
+    );
+  }
   function check() {
-    const node = document.querySelector(selector);
-    const text = node?.textContent.trim();
+    const node = resultNode();
+    const text = node?.firstChild?.nodeType === Node.TEXT_NODE
+      ? node.firstChild.textContent.trim() : node?.textContent.trim();
     const slug = getSlug();
-    if (node === lastNode && text === lastText) return;
+    if (node === lastNode && text === lastText && slug === lastSlug) return;
+    lastSlug = slug;
     lastNode = node;
     lastText = text;
     if (slug && failure.test(text)) chrome.storage.local.set({
