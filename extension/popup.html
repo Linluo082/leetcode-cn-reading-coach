@@ -4,14 +4,15 @@
 <title>力扣中文读题助手</title>
 <link rel="stylesheet" href="popup.css">
 <main>
-<button id="settings">模型设置</button><h1>力扣中文读题助手</h1>
+<button id="settings">模型设置</button><h1>读题助手</h1>
 <p id="status" role="status">正在识别题目…</p>
+<button id="manual" hidden>读取当前题</button>
 <button id="offline-demo" hidden>查看离线示例</button>
 <div id="controls" hidden>
-<label>讲解语言 <select id="reply-language"><option value="zh">中文</option><option value="en">English</option></select></label>
-<label>用法示例语言 <select id="language"><option>Java</option><option>Python</option><option>JavaScript</option><option>TypeScript</option><option>C++</option><option>Go</option></select></label>
+<label>讲解 <select id="reply-language"><option value="zh">中文</option><option value="en">English</option></select></label>
+<label>代码 <select id="language"><option>Java</option><option>Python</option><option>JavaScript</option><option>TypeScript</option><option>C++</option><option>Go</option></select></label>
 <nav aria-label="讲解深度">
-<button data-mode="read">题意解析</button><button data-mode="hint">思路提示</button><button data-mode="steps">实现讲解</button>
+<button data-mode="read">题意</button><button data-mode="hint">思路</button><button data-mode="steps">实现</button>
 </nav>
 </div>
 <p id="source"></p><article id="result" aria-live="polite"></article>
@@ -29,5 +30,6 @@
 <p id="chat-status" role="status"></p>
 </section>
 </main>
+<script src="page-reader.js"></script>
 <script type="module" src="popup.js"></script>
 </html>

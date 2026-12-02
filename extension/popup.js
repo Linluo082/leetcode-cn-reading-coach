@@ -74,18 +74,6 @@ document.querySelector("#suggestions").addEventListener("click", event => {
   if (button) ask(button.textContent);
 });
 
-function readPage() {
-  const editor = document.querySelector('[data-track-load="code_editor"]');
-  const description = document.querySelector('[data-track-load="description_content"], [data-testid="question-content"]');
-  let selected = "";
-  for (let parent = editor; parent && !selected && !parent.contains(description); parent = parent.parentElement) {
-    selected = [...parent.querySelectorAll('button, [role="combobox"], [aria-haspopup]')]
-      .map(element => element.innerText.trim())
-      .find(text => /^(Java|Python3?|JavaScript|TypeScript|C\+\+|Go)$/.test(text)) || "";
-  }
-  return { selected, title: document.title, statement: description?.innerText.trim().slice(0, 16000) };
-}
-
 function element(tag, value) {
   const node = document.createElement(tag);
   node.textContent = value;
@@ -101,7 +89,7 @@ function render() {
   for (const button of controls.querySelectorAll("button")) {
     button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
   }
-  if (!lesson) return section("在线讲解", "点击上方按钮生成当前题目的讲解。");
+  if (!lesson) return;
   if (mode === "read") return section("题目在问什么", lesson.read);
   if (mode === "hint") return section("可以先观察", lesson.hint);
 
@@ -154,41 +142,6 @@ async function show() {
   }
 }
 
-async function start() {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const url = tab?.url ? new URL(tab.url) : null;
-  const slug = url?.protocol === "https:" && ["leetcode.cn", "www.leetcode.cn", "leetcode.com", "www.leetcode.com"].includes(url.hostname) && url.pathname.match(/^\/problems\/([^/]+)(?:\/|$)/)?.[1];
-  if (!slug) {
-    status.textContent = "请在力扣中国站或国际站打开一道题，再点扩展。";
-    return;
-  }
-  lesson = Object.hasOwn(lessons, slug) ? lessons[slug] : null;
-  const saved = await chrome.storage.local.get(["modelConfig", "replyLanguage"]);
-  modelConfig = saved.modelConfig;
-  replyLanguage.value = saved.replyLanguage === "en" ? "en" : "zh";
-  const [page] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: readPage });
-  const selected = page?.result?.selected?.replace(/^Python3$/, "Python");
-  if (selected && Object.hasOwn(cards, selected)) language.value = selected;
-  if (page?.result?.statement) question = { title: page.result.title, statement: page.result.statement };
-  status.textContent = lesson?.title || page?.result?.title || slug;
-  if (!modelConfig) {
-    status.textContent += " · 请打开模型设置，配置线上模型。";
-    if (!lesson) return;
-  } else if (!lesson && !question) {
-    status.textContent += " · 暂未读取到题面，请打开题目描述后重试。";
-    return;
-  }
-  const demo = document.querySelector("#offline-demo");
-  if (!modelConfig) {
-    demo.hidden = false;
-    demo.addEventListener("click", () => {
-      demo.hidden = true;
-      controls.hidden = false;
-      show();
-    });
-  } else {
-    controls.hidden = false;
-  }
   controls.querySelector("nav").addEventListener("click", event => {
     if (!event.target.dataset.mode) return;
     mode = event.target.dataset.mode;
@@ -205,9 +158,61 @@ async function start() {
     source.textContent = modelConfig ? "语言已切换，点击讲解入口刷新。" : "中文离线示例";
     render();
   });
-  if (!modelConfig) return;
-  source.textContent = question ? "点击讲解入口生成在线内容。" : "题面暂未读到，显示中文离线示例。";
-  render();
+
+const demo = document.querySelector("#offline-demo");
+const manual = document.querySelector("#manual");
+demo.onclick = () => {
+  demo.hidden = true;
+  controls.hidden = false;
+  show();
+};
+let stateKey;
+function load(slug, page) {
+  lesson = Object.hasOwn(lessons, slug) ? lessons[slug] : null;
+  question = page?.statement ? { title: page.title, statement: page.statement } : null;
+  const selected = page?.selected?.replace(/^Python3$/, "Python");
+  if (selected && Object.hasOwn(cards, selected)) language.value = selected;
+  status.textContent = lesson?.title || page?.title || slug;
+  controls.hidden = !(modelConfig && question);
+  demo.hidden = !!modelConfig || !lesson;
+  source.textContent = !modelConfig ? "请先配置模型" : !question ? "等待题目描述" : "";
 }
 
-start().catch(() => { status.textContent = "无法读取当前标签页。请刷新题页后重试。"; });
+async function start() {
+  const saved = await chrome.storage.local.get(["modelConfig", "replyLanguage"]);
+  modelConfig = saved.modelConfig;
+  replyLanguage.value = saved.replyLanguage === "en" ? "en" : "zh";
+  if (window.parent !== window) {
+    document.body.classList.add("embedded");
+    const owner = await chrome.tabs.getCurrent();
+    async function refresh(force = false) {
+      const data = await chrome.tabs.sendMessage(owner.id, {type:"dock.read", token:location.hash.slice(1), manual:force}, {frameId:0});
+      if (!data?.slug) return;
+      manual.hidden = data.auto;
+      const signature = JSON.stringify([data.slug, data.page?.statement, data.auto]);
+      if (stateKey === signature) return;
+      stateKey = signature;
+      requestSequence++;
+      resetChat();
+      result.replaceChildren();
+      if (data.auto || data.page) load(data.slug, data.page);
+      else {
+        status.textContent = "自动读取已关闭";
+        controls.hidden = demo.hidden = true;
+        source.textContent = "";
+      }
+    }
+    manual.onclick = () => refresh(true);
+    await refresh();
+    setInterval(() => { if (!document.hidden) refresh().catch(() => {}); }, 1000);
+    return;
+  }
+  const [tab] = await chrome.tabs.query({ active:true, currentWindow:true });
+  const url = tab?.url && new URL(tab.url);
+  const slug = url && /^https:\/\/(www\.)?leetcode\.(cn|com)$/.test(url.origin) && url.pathname.match(/^\/problems\/([^/]+)/)?.[1];
+  if (!slug) { status.textContent = "请打开力扣题目页"; return; }
+  const [page] = await chrome.scripting.executeScript({target:{tabId:tab.id}, func:readPage});
+  load(slug, page?.result);
+}
+
+start().catch(() => { status.textContent = "请刷新题目页后重试"; });
