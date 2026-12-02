@@ -34,7 +34,16 @@ button[aria-pressed=true] { background:#155e55; color:white; }
 #source:empty, #result:empty { display:none; }
 #source { font-size:12px; color:#586c67; }
 #result { border-left:3px solid #77ac98; padding-left:12px; }
-#study {margin:8px 0}
+.embedded main {min-height:100vh; box-sizing:border-box; display:flex; flex-direction:column; align-items:stretch}
+.embedded #settings {align-self:flex-end; position:absolute; top:14px; right:16px}
+.embedded #status {min-height:30px; margin:0 76px 4px 0}
+.embedded #controls {padding-top:0}
+#study {margin-top:auto; padding-top:14px; display:flex; gap:8px; align-items:baseline; flex-wrap:wrap}
+#review {border:0; padding:0}
+#review[open] {flex-basis:100%}
+#review > summary {padding:4px 8px; border-radius:6px}
+#review[open] > summary {margin-bottom:8px}
+#study :focus-visible {outline:2px solid #277b70; outline-offset:2px}
 #queue a {display:block}
 #note {display:block;box-sizing:border-box;width:100%;margin:8px 0;font:inherit}
 #study-status:empty {display:none}
