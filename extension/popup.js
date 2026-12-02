@@ -2,6 +2,8 @@ import { lessons } from "./lessons.js";
 import { cards } from "./cards.js";
 import { generate } from "./provider.js";
 
+import { setupStudy } from "./study.js";
+
 const status = document.querySelector("#status");
 const controls = document.querySelector("#controls");
 const result = document.querySelector("#result");
@@ -16,6 +18,8 @@ document.querySelector("#settings").addEventListener("click", () => chrome.runti
 let mode = "read";
 let explanation;
 let turns = [];
+let snippetContext;
+let questionLog = [];
 let bundleRequest;
 let autoRead = false;
 let selectedApproach = null;
@@ -23,6 +27,8 @@ const conversations = new Map();
 function clearTopic() {
   bundleRequest = undefined;
   selectedApproach = null;
+  questionLog = [];
+  snippetContext = undefined;
   conversations.clear();
   requestSequence++;
   resetChat();
@@ -55,12 +61,13 @@ async function ask(raw) {
   setChatBusy(true);
   chatStatus.textContent = "正在回答…";
   try {
-    const answer = await generate(modelConfig, question, mode, language.value, fetch, {
+    const answer = await generate(modelConfig, mode === "snippet" ? snippetContext : question, mode, language.value, fetch, {
       explanation,
       history: turns.slice(-4),
       prompt
     }, replyLanguage.value);
     if (request !== requestSequence) return;
+    questionLog.push({prompt, answer:answer.text});
     turns.push({ prompt, answer: answer.text.slice(0, 3000) });
     const message = element("p", "你 · " + prompt);
     message.className = "user";
@@ -213,6 +220,7 @@ async function show() {
   });
   for (const selector of [language, replyLanguage]) selector.addEventListener("change", () => {
     clearTopic();
+    if (mode === "snippet") mode = "read";
     if (autoRead && question) return show();
     source.textContent = modelConfig ? "语言已切换，点击讲解入口刷新。" : "中文离线示例";
     render();
@@ -244,9 +252,39 @@ async function start() {
   if (window.parent !== window) {
     document.body.classList.add("embedded");
     const owner = await chrome.tabs.getCurrent();
+    const study = setupStudy({
+      editor: (kind, slug) => chrome.tabs.sendMessage(owner.id, {type:"dock.editor", token:location.hash.slice(1), kind, slug}, {frameId:0}),
+      language: () => language.value,
+      async explain(selection) {
+        if (!modelConfig) throw Error("请先配置模型");
+        const request = ++requestSequence;
+        resetChat();
+        mode = "snippet";
+        snippetContext = {title:status.textContent, selectedCode:selection.code};
+        result.replaceChildren();
+        source.textContent = "正在解释选区…";
+        controls.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed","false"));
+        try {
+          const output = await generate(modelConfig, snippetContext, mode, selection.language || language.value, fetch, null, replyLanguage.value);
+          if (request !== requestSequence) return;
+          section("选区解释", output.text);
+          for (const item of output.cards) appendCard(result,item);
+          explanation = output.text;
+          questionLog.push({prompt:selection.code, answer:output.text});
+          source.textContent = "";
+          chat.hidden = false;
+        } catch (error) { if (request === requestSequence) source.textContent = error.message; }
+      },
+      async summarize() {
+        if (!questionLog.length) throw Error("先在本题追问，或解释一段代码");
+        const response = await generate(modelConfig, {title:status.textContent, conversation:questionLog.slice(-12)}, "note", language.value, fetch, null, replyLanguage.value);
+        return response.text;
+      }
+    });
     async function refresh(force = false) {
       const data = await chrome.tabs.sendMessage(owner.id, {type:"dock.read", token:location.hash.slice(1), manual:force}, {frameId:0});
       if (!data?.slug) return;
+      study.update(data);
       manual.hidden = data.auto;
       const signature = JSON.stringify([data.slug, data.page?.statement, data.auto]);
       if (stateKey === signature) return;

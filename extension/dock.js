@@ -60,9 +60,14 @@
     place();
   }
   chrome.runtime.onMessage.addListener((msg, sender, reply) => {
-    if (msg.type !== "dock.read" || msg.token !== token) return;
+    if (msg.token !== token) return;
+    if (msg.type === "dock.editor") {
+      if (msg.slug !== slug()) return reply(null);
+      return reply(editorContent(msg.kind));
+    }
+    if (msg.type !== "dock.read") return;
     sync();
-    reply({ slug: current, auto: toggle.checked, page: msg.manual ? capture() : snapshot });
+    reply({ slug: current, origin: location.origin, hasSelection: !!editorContent("selection").code.trim(), auto: toggle.checked, page: msg.manual ? capture() : snapshot });
   });
   grip.onpointerdown = e => {
     if (e.button !== 0) return;
@@ -98,6 +103,7 @@
   chrome.storage.local.get(["dockAuto","dockPosition"]).then(saved => {
     toggle.checked = saved.dockAuto !== false;
     position = saved.dockPosition || position;
+    trackFailedSubmissions(slug);
     document.documentElement.append(host);
     sync(); place();
     window.addEventListener("resize", place);

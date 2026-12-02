@@ -15,6 +15,14 @@
 <button data-mode="read">题意</button><button data-mode="hint">思路</button><button data-mode="steps">实现</button><button data-mode="answer">答案</button>
 </nav>
 </div>
+<section id="study" hidden>
+<button id="snippet" hidden>解释选中代码</button>
+<details id="review"><summary>复习</summary>
+<button id="collect">加入复习</button> <button id="save-code">保存当前解法</button>
+<details><summary>解法快照</summary><div id="snapshots"></div></details>
+<details><summary>本题笔记</summary><button id="distill">整理本题对话</button><textarea id="note" aria-label="本题笔记" rows="5"></textarea><button id="save-note">保存笔记</button></details>
+<details><summary>复习队列</summary><div id="queue"></div></details>
+<p role="status" id="study-status"></p></details></section>
 <p id="source"></p><article id="result" aria-live="polite"></article>
 <section id="chat" hidden aria-label="对话追问">
 <h2>继续追问</h2>

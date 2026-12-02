@@ -26,6 +26,8 @@ export async function generate(config, question, mode, language, fetcher = fetch
     read: "第一次读题的人只需要两句短话：第一句说给了什么、要找什么；第二句用一个最小例子说结果。用日常词，不列小标题，不讲算法、术语、复杂度或代码。",
     hint: "给一个简短的引导问题或观察点。不要给算法步骤、代码或方法卡。",
     steps: "直接回答用户对当前做法的疑问，用短段落和小例子解释。",
+    note: "把提供的本题问答整理成可复习的短笔记：卡点、关键理解、下次怎么做。只根据已有内容。",
+    snippet: "先用一句短话解释选中代码，再在 cards 中按需解释关键语句或 API，给短例子。如有追问先回答问题。",
     answer: "结合当前做法和完整代码，简短回答用户的问题。"
 
   };
@@ -64,7 +66,7 @@ export async function generate(config, question, mode, language, fetcher = fetch
   catch { throw Error("模型返回格式有误，请重试。"); }
   function unpack(part, kind) {
     if (typeof part?.text !== "string" || !part.text.trim()) throw Error("讲解内容不完整，请重试。");
-    const cards = kind === "steps" && Array.isArray(part.cards)
+    const cards = (kind === "steps" || kind === "snippet") && Array.isArray(part.cards)
       ? part.cards.filter(card => card && ["name", "explanation", "example"].every(key => typeof card[key] === "string")).slice(0, 3)
       : [];
     return { text: part.text, cards };

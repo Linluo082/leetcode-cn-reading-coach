@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "力扣中文读题助手",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "description": "力扣题意、分层提示和语言用法卡",
   "permissions": [
     "activeTab",
@@ -16,6 +16,18 @@
   ],
   "options_page": "options.html",
   "content_scripts": [
+    {
+      "matches": [
+        "https://leetcode.cn/problems/*",
+        "https://www.leetcode.cn/problems/*",
+        "https://leetcode.com/problems/*",
+        "https://www.leetcode.com/problems/*"
+      ],
+      "world": "MAIN",
+      "js": [
+        "editor-bridge.js"
+      ]
+    },
     {
       "js": [
         "page-reader.js",
