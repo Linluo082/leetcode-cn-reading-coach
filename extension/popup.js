@@ -18,11 +18,11 @@ let explanation;
 let turns = [];
 let bundleRequest;
 let autoRead = false;
-let selectedApproach = 0;
+let selectedApproach = null;
 const conversations = new Map();
 function clearTopic() {
   bundleRequest = undefined;
-  selectedApproach = 0;
+  selectedApproach = null;
   conversations.clear();
   requestSequence++;
   resetChat();
@@ -130,7 +130,9 @@ function displayApproaches(approaches) {
   function select(index) {
     selectedApproach = index;
     const item = approaches[index];
-    explanation = [item.name, ...item.paragraphs, ...(mode === "answer" ? [item.code] : [])].join("\n");
+    explanation = item
+      ? [item.name, ...item.paragraphs, ...(mode === "answer" ? [item.code] : [])].join("\n")
+      : approaches.map(approach => approach.name).join("\n");
     panels.forEach((panel, position) => { panel.open = position === index; });
   }
   approaches.forEach((item, index) => {
@@ -144,7 +146,7 @@ function displayApproaches(approaches) {
     }
     heading.addEventListener("click", event => {
       event.preventDefault();
-      select(index);
+      select(panel.open ? null : index);
     });
     result.append(panel);
     panels.push(panel);
